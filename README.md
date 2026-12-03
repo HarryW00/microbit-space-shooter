@@ -34,7 +34,7 @@
 **網頁**（Chrome / Edge，桌面或 Android）：
 
 ```
-https://<你的帳號>.github.io/microbit-space-shooter/
+https://harryw00.github.io/microbit-space-shooter/
 ```
 
 本機測試（Web Bluetooth 允許 `localhost`）：
