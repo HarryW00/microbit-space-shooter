@@ -8,6 +8,8 @@
 
 > 課程重點不是「寫完一個遊戲」，而是讓學生親手看到 **輸入延遲、封包大小、更新頻率、插值** 如何影響手感。
 
+**已實測：** micro:bit V2 + Chrome（macOS） — 藍牙 UART、A/B 按鈕、校正、商店流程全部正常。
+
 | 標題畫面 | 補給站 |
 |---|---|
 | <img src="docs/screenshot-title.png" width="260" alt="標題畫面"> | <img src="docs/screenshot-shop.png" width="420" alt="補給站商店"> |
@@ -61,6 +63,19 @@ python3 -m http.server 8000
 
 **校正**：把 micro:bit 放在你覺得「置中」的姿勢，按板上的 **B**（或網頁的「校正目前姿勢」）。
 **射擊**：按 **A**。
+
+---
+
+## 課堂連線四步
+
+![課堂連線四步：燒錄、藍牙連線、校正、起飛](docs/connection-steps.png)
+
+1. **燒錄** — 把 [`space-micro-shooter.hex`](microbit/space-micro-shooter.hex) 拖入 `MICROBIT` 磁碟。
+2. **連線** — 網頁按「連接 micro:bit」，在 Chrome 彈出選單選 `BBC micro:bit [xxxxx]`。
+3. **校正** — 把板放在順手的角度，按 **B**，目前姿勢就會變成「中心」。
+4. **起飛** — 按 **A** 射擊；傾斜板子移動戰機。
+
+> 連接失敗時：先確認是用 Chrome / Edge、網址是 HTTPS 或 localhost，然後在系統藍牙設定「忘記裝置」再試。
 
 ---
 
@@ -228,6 +243,7 @@ node tests/sprites.test.js
 - **Web Bluetooth 只支援 Chromium**：Chrome / Edge（桌面、Android）。iOS 的 Safari / Chrome 全部不支援，iPad 課堂請用預先配對的 Android 平板或桌面電腦。
 - 必須 **HTTPS 或 localhost**。GitHub Pages 預設 HTTPS，所以可以直接用。
 - micro:bit 需先燒錄本專案的 UART 程式；原廠出廠韌體沒有這個服務。
+- **micro:bit V2 已實測**；V1 使用同一個 UART 服務，理論上兼容，但未經實測。
 - 首次連接由瀏覽器選單配對；如果之前配對過其他服務，可能要在系統藍牙設定中「忘記裝置」再試。
 - 遊戲使用 360×640 邏輯解像度，桌面會放大顯示（`image-rendering: pixelated`）。
 
