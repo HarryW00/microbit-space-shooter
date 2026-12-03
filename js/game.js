@@ -251,6 +251,29 @@
       this.state = 'playing';
     },
 
+    /** 放棄今次任務，返去標題（唔會寫入分數） */
+    abandon: function () {
+      this.state = 'title';
+      this.enemies = [];
+      this.ebullets = [];
+      this.bullets = [];
+      this.coinItems = [];
+      this.powerups = [];
+      this.particles = [];
+      this.boss = null;
+      this.wave = 1;
+      this.score = 0;
+      this.coins = 0;
+      this.kills = 0;
+      this.combo = 1;
+      this.comboTimer = 0;
+      this.runTime = 0;
+      this.clearTimer = null;
+      this.waveBanner = 0;
+      this.shake = 0;
+      this.player = this.makePlayer();
+    },
+
     gameOver: function () {
       if (this.state === 'over') return;
       this.state = 'over';
@@ -986,7 +1009,6 @@
       }
 
       if (this.waveBanner > 0 && this.state === 'playing') this.drawWaveBanner();
-      if (this.state === 'paused') this.drawPaused();
 
       if (this.debug) this.drawDebug();
     },
@@ -1228,20 +1250,6 @@
       ctx.font = '10px ' + FONT_MONO;
       ctx.fillText(this.boss ? '首領接近' : '清除敵機 · 收集金幣', W / 2, 322);
       ctx.restore();
-      ctx.textAlign = 'left';
-    },
-
-    drawPaused: function () {
-      var ctx = this.ctx;
-      ctx.fillStyle = 'rgba(6, 3, 12, .72)';
-      ctx.fillRect(0, HUD_H, W, H - HUD_H);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f3ecff';
-      ctx.font = 'bold 26px ' + FONT_MONO;
-      ctx.fillText('PAUSED', W / 2, 300);
-      ctx.fillStyle = '#a795c2';
-      ctx.font = '11px ' + FONT_UI;
-      ctx.fillText('按 P 或點擊畫面繼續', W / 2, 326);
       ctx.textAlign = 'left';
     },
 

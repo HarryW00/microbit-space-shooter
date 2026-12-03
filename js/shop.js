@@ -130,7 +130,7 @@
       this.subEl.textContent = '清波獎勵 +' + bonus + ' 金幣 · 下一波：' +
         ((wave + 1) % 5 === 0 ? '首領戰' : '敵人增援');
       this.hintEl.textContent = this.game.allUpgradesMaxed()
-        ? '全部裝備滿級 — 按「完成任務」打爆機。'
+        ? '全部裝備滿級 — 按「完成任務」結算。'
         : ((wave + 1) % 5 === 0
           ? '提示：保留金幣買裝甲，首領彈幕很難閃。'
           : '升級只套用到今次任務；任務結束後會重置。');
@@ -234,7 +234,7 @@
       if (cont) {
         var maxed = game.allUpgradesMaxed();
         cont.textContent = maxed ? '完成任務 →' : '繼續下一波 →';
-        if (maxed) this.hintEl.textContent = '全部裝備滿級 — 按「完成任務」打爆機。';
+        if (maxed) this.hintEl.textContent = '全部裝備滿級 — 按「完成任務」結算。';
       }
     },
 

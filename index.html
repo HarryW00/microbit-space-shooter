@@ -36,6 +36,9 @@
         <div class="screen" id="screen">
           <canvas id="game" width="360" height="640" tabindex="0" aria-label="射擊遊戲畫布"></canvas>
           <div class="crt" aria-hidden="true"></div>
+          <button class="pause-btn" id="btn-pause" aria-label="暫停遊戲" title="暫停 (P)">
+            <span></span><span></span>
+          </button>
 
           <!-- 標題畫面 -->
           <div class="layer layer-title" id="layer-title">
@@ -65,10 +68,10 @@
             <button class="btn btn-ghost" id="btn-home">返回標題</button>
           </div>
 
-          <!-- 打爆機 -->
+          <!-- 任務完成 -->
           <div class="layer layer-win" id="layer-win" hidden>
             <p class="eyebrow">Mission Complete</p>
-            <h2 class="win-title">打爆機</h2>
+            <h2 class="win-title">任務完成</h2>
             <p class="win-sub" id="win-reason">第 25 波完成</p>
             <div class="win-rank"><b id="win-rank">S</b><small>RANK</small></div>
             <dl class="result-grid win-grid">
@@ -82,6 +85,18 @@
               <button class="btn btn-ghost" id="btn-win-home">返回標題</button>
             </div>
             <p class="record" id="win-best">最佳 0 分</p>
+          </div>
+
+          <!-- 暫停 -->
+          <div class="layer layer-pause" id="layer-pause" hidden>
+            <p class="eyebrow">Paused</p>
+            <h2 class="pause-title">已暫停</h2>
+            <p class="pause-sub">戰機停在原地，戰鬥計時亦已停止。</p>
+            <div class="pause-actions">
+              <button class="btn btn-primary" id="btn-resume">繼續任務</button>
+              <button class="btn btn-ghost btn-danger" id="btn-quit">放棄任務</button>
+            </div>
+            <p class="pause-hint">按 P / Esc 亦可繼續</p>
           </div>
         </div>
       </div>

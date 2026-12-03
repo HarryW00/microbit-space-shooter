@@ -22,6 +22,8 @@
     layerTitle: $('layer-title'),
     layerOver: $('layer-over'),
     layerWin: $('layer-win'),
+    layerPause: $('layer-pause'),
+    pauseBtn: $('btn-pause'),
     status: $('status'),
     linkState: $('link-state'),
     linkText: $('link-text'),
@@ -37,6 +39,8 @@
   };
 
   var records = loadRecords();
+  var quitArmed = false;
+  var quitTimer = null;
 
   function loadRecords() {
     try {
@@ -67,6 +71,9 @@
     els.layerTitle.hidden = false;
     els.layerOver.hidden = true;
     els.layerWin.hidden = true;
+    els.layerPause.hidden = true;
+    els.pauseBtn.hidden = true;
+    resetQuit();
     $('title-best').textContent = records.best;
     $('title-wave').textContent = records.wave;
     $('title-cleared').hidden = !records.cleared;
@@ -78,9 +85,46 @@
     els.layerTitle.hidden = true;
     els.layerOver.hidden = true;
     els.layerWin.hidden = true;
+    els.layerPause.hidden = true;
+    els.pauseBtn.hidden = false;
+    resetQuit();
     Shop.close();
     Game.start();
     els.canvas.focus({ preventScroll: true });
+  }
+
+  function resetQuit() {
+    quitArmed = false;
+    clearTimeout(quitTimer);
+    var b = $('btn-quit');
+    if (!b) return;
+    b.textContent = '放棄任務';
+    b.classList.remove('is-armed');
+  }
+
+  function pauseGame() {
+    if (Game.state !== 'playing') return;
+    Game.state = 'paused';
+    Game.setPointer(Game.pointer.x, Game.pointer.y, false);
+    els.layerPause.hidden = false;
+    els.pauseBtn.hidden = true;
+    resetQuit();
+  }
+
+  function resumeGame() {
+    if (Game.state !== 'paused') return;
+    Game.state = 'playing';
+    els.layerPause.hidden = true;
+    els.pauseBtn.hidden = false;
+    resetQuit();
+    els.canvas.focus({ preventScroll: true });
+  }
+
+  function quitGame() {
+    els.layerPause.hidden = true;
+    resetQuit();
+    Game.abandon();
+    showTitle();
   }
 
   function formatTime(sec) {
@@ -112,6 +156,8 @@
     $('over-new').hidden = !isRecord;
     $('over-best').textContent = records.best;
 
+    els.pauseBtn.hidden = true;
+    els.layerPause.hidden = true;
     els.layerOver.hidden = false;
   }
 
@@ -130,6 +176,8 @@
     $('win-best').textContent = '最佳 ' + records.best + ' 分' + (isRecord ? ' · 新紀錄' : '');
     $('title-cleared').hidden = false;
 
+    els.pauseBtn.hidden = true;
+    els.layerPause.hidden = true;
     els.layerWin.hidden = false;
   }
 
@@ -160,6 +208,7 @@
     els.fpsReadout.textContent = (Game.fps || 0) + ' FPS';
     els.liveTag.dataset.on = Ble.connected ? 'true' : 'false';
     els.liveTag.textContent = Ble.connected ? 'LIVE' : 'OFFLINE';
+    els.pauseBtn.hidden = Game.state !== 'playing';
   }, 125);
 
   /* ------------------------------------------------------------------ */
@@ -239,6 +288,25 @@
     showTitle();
   });
 
+  $('btn-pause').addEventListener('click', function (e) {
+    e.stopPropagation();
+    pauseGame();
+  });
+
+  $('btn-resume').addEventListener('click', resumeGame);
+
+  $('btn-quit').addEventListener('click', function () {
+    if (!quitArmed) {
+      quitArmed = true;
+      this.textContent = '再按一次確定';
+      this.classList.add('is-armed');
+      clearTimeout(quitTimer);
+      quitTimer = setTimeout(resetQuit, 3000);
+      return;
+    }
+    quitGame();
+  });
+
   $('btn-calibrate').addEventListener('click', function () {
     Game.calibrate();
     flashStatus('已校正：目前姿勢設為中心', 'ok');
@@ -304,8 +372,8 @@
     if (e.code === 'Space' && (Game.state === 'title' || Game.state === 'over' || Game.state === 'victory')) {
       startGame();
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
-      if (Game.state === 'playing') Game.state = 'paused';
-      else if (Game.state === 'paused') Game.state = 'playing';
+      if (Game.state === 'playing') pauseGame();
+      else if (Game.state === 'paused') resumeGame();
     } else if (e.code === 'KeyF') {
       Game.debug = !Game.debug;
     } else if (e.code === 'KeyR' && (Game.state === 'over' || Game.state === 'victory')) {
@@ -333,7 +401,7 @@
     e.preventDefault();
     Sfx.init();
     if (Game.state === 'paused') {
-      Game.state = 'playing';
+      resumeGame();
       return;
     }
     if (Game.state !== 'playing') return;
@@ -358,10 +426,10 @@
 
   /* 切去其他分頁自動暫停 */
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden && Game.state === 'playing') Game.state = 'paused';
+    if (document.hidden && Game.state === 'playing') pauseGame();
   });
   window.addEventListener('blur', function () {
-    if (Game.state === 'playing') Game.state = 'paused';
+    if (Game.state === 'playing') pauseGame();
     Game.keys = {};
   });
 
