@@ -789,7 +789,7 @@ input[type="range"]::-moz-range-thumb {
   justify-content: space-between;
   gap: 12px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: .1em;
   color: #5d4f73;
   text-transform: uppercase;
@@ -797,9 +797,21 @@ input[type="range"]::-moz-range-thumb {
 .foot a {
   color: var(--muted);
   text-decoration: none;
+  padding: 3px 0;
   border-bottom: 1px dotted var(--line-strong);
 }
 .foot a:hover { color: var(--cyan); }
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.foot a.sponsor {
+  color: var(--gold);
+  border-bottom-color: rgba(255, 200, 61, .35);
+}
+.foot a.sponsor:hover { color: #ffe08a; border-bottom-color: var(--gold); }
 
 /* ---------------- 補給站 Modal ---------------- */
 
@@ -1008,7 +1020,7 @@ input[type="range"]::-moz-range-thumb {
   .bezel { width: 100%; }
 
   .console { grid-template-columns: 1fr; }
-  .foot { flex-direction: column; gap: 4px; }
+  .foot { flex-direction: column; gap: 6px; }
 
   .shop-grid { grid-template-columns: 1fr 1fr; padding: 12px 14px; }
   .shop-head { padding: 16px 14px 12px; }
