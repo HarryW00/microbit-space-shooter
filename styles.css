@@ -840,9 +840,10 @@ input[type="range"]::-moz-range-thumb {
 
 @media (max-width: 1020px) {
   .rig { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .cabinet { width: 100%; max-width: 452px; }
   .screen {
     height: auto;
-    width: min(100%, 430px);
+    width: 100%;
     margin: 0 auto;
   }
   .bezel { width: 100%; }

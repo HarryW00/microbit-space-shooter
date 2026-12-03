@@ -94,6 +94,8 @@ python3 -m http.server 8000
 | `1`–`6`（商店） | 快速購買對應裝備 |
 | `Enter`（商店） | 繼續下一波 |
 
+**手機／平板**：Android 的 Chrome 可以同時用藍牙與觸控；iOS 的 Safari / Chrome 沒有 Web Bluetooth，只能觸控遊玩（想用 micro:bit 可試 Bluefy 或 iOSWebBLE 擴充）。觸控時在畫面上拖動即可移動，按住會自動開火；戰機會停在手指上方約 60px，避免遮擋。
+
 ---
 
 ## 通訊協定

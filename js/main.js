@@ -133,16 +133,23 @@
   /* BLE 事件                                                            */
   /* ------------------------------------------------------------------ */
 
-  Ble.on('status', function (d) { setStatus(d.text, d.tone); });
+  Ble.on('status', function (d) {
+    setStatus(d.text, d.tone);
+    if (!Ble.connected && d.tone !== 'busy') {
+      $('btn-title-connect').textContent = '連接 micro:bit';
+    }
+  });
 
   Ble.on('connected', function (d) {
     setLink(true, '已連接');
     $('btn-connect').textContent = '重新連接';
+    $('btn-title-connect').textContent = '已連接 ✓';
   });
 
   Ble.on('disconnected', function () {
     setLink(false, '未連線');
     $('btn-connect').textContent = '連接 micro:bit';
+    $('btn-title-connect').textContent = '連接 micro:bit';
   });
 
   Ble.on('tilt', function (m) {
@@ -179,6 +186,15 @@
   });
 
   $('btn-start').addEventListener('click', startGame);
+  $('btn-title-connect').addEventListener('click', function () {
+    Sfx.init();
+    if (Ble.connected) {
+      Ble.disconnect();
+    } else {
+      this.textContent = '搜尋中…';
+      Ble.connect();
+    }
+  });
   $('btn-retry').addEventListener('click', startGame);
   $('btn-home').addEventListener('click', function () {
     els.layerOver.hidden = true;
@@ -265,11 +281,11 @@
   /* 畫布指標（拖動移動 + 自動開火）                                     */
   /* ------------------------------------------------------------------ */
 
-  function toGame(e) {
+  function toGame(e, lift) {
     var r = els.canvas.getBoundingClientRect();
     return {
       x: ((e.clientX - r.left) / r.width) * Game.W,
-      y: ((e.clientY - r.top) / r.height) * Game.H
+      y: Math.max(0, ((e.clientY - r.top) / r.height) * Game.H - (lift || 0))
     };
   }
 
@@ -282,13 +298,14 @@
     }
     if (Game.state !== 'playing') return;
     els.canvas.setPointerCapture(e.pointerId);
-    var p = toGame(e);
+    // 手指要抬高 60px，否則隻手指會遮住戰機
+    var p = toGame(e, e.pointerType === 'touch' ? 60 : 0);
     Game.setPointer(p.x, p.y, true);
   });
 
   els.canvas.addEventListener('pointermove', function (e) {
     if (!Game.pointer.active) return;
-    var p = toGame(e);
+    var p = toGame(e, e.pointerType === 'touch' ? 60 : 0);
     Game.setPointer(p.x, p.y, true);
   });
 
@@ -366,6 +383,7 @@
     setStatus('此瀏覽器沒有 Web Bluetooth — 可用鍵盤或拖動畫面遊玩', 'error');
     $('btn-connect').disabled = true;
     $('btn-connect').textContent = '此瀏覽器不支援';
+    $('btn-title-connect').hidden = true;
   } else if (!window.isSecureContext) {
     setStatus('需要 HTTPS 或 localhost 才能使用藍牙', 'error');
   }
