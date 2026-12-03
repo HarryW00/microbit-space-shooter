@@ -21,6 +21,7 @@
   var els = {
     layerTitle: $('layer-title'),
     layerOver: $('layer-over'),
+    layerWin: $('layer-win'),
     status: $('status'),
     linkState: $('link-state'),
     linkText: $('link-text'),
@@ -41,9 +42,11 @@
     try {
       var raw = localStorage.getItem(RECORD_KEY);
       var r = raw ? JSON.parse(raw) : null;
-      if (r && typeof r.best === 'number') return { best: r.best, wave: r.wave || 0 };
+      if (r && typeof r.best === 'number') {
+        return { best: r.best, wave: r.wave || 0, cleared: !!r.cleared };
+      }
     } catch (e) {}
-    return { best: 0, wave: 0 };
+    return { best: 0, wave: 0, cleared: false };
   }
 
   function saveRecords() {
@@ -63,8 +66,10 @@
   function showTitle() {
     els.layerTitle.hidden = false;
     els.layerOver.hidden = true;
+    els.layerWin.hidden = true;
     $('title-best').textContent = records.best;
     $('title-wave').textContent = records.wave;
+    $('title-cleared').hidden = !records.cleared;
     Game.state = 'title';
   }
 
@@ -72,9 +77,29 @@
     Sfx.init();
     els.layerTitle.hidden = true;
     els.layerOver.hidden = true;
+    els.layerWin.hidden = true;
     Shop.close();
     Game.start();
     els.canvas.focus({ preventScroll: true });
+  }
+
+  function formatTime(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  }
+
+  function commitRecord(data) {
+    var isRecord = data.score > records.best;
+    if (isRecord) {
+      records.best = data.score;
+      records.wave = Math.max(records.wave, data.wave);
+    } else if (data.wave > records.wave) {
+      records.wave = data.wave;
+    }
+    saveRecords();
+    $('title-best').textContent = records.best;
+    $('title-wave').textContent = records.wave;
+    return isRecord;
   }
 
   function showGameOver(data) {
@@ -83,21 +108,29 @@
     $('over-coins').textContent = data.coins;
     $('over-kills').textContent = data.kills;
 
-    var isRecord = data.score > records.best;
-    if (isRecord) {
-      records.best = data.score;
-      records.wave = Math.max(records.wave, data.wave);
-      saveRecords();
-    } else if (data.wave > records.wave) {
-      records.wave = data.wave;
-      saveRecords();
-    }
+    var isRecord = commitRecord(data);
     $('over-new').hidden = !isRecord;
     $('over-best').textContent = records.best;
-    $('title-best').textContent = records.best;
-    $('title-wave').textContent = records.wave;
 
     els.layerOver.hidden = false;
+  }
+
+  function showVictory(data) {
+    records.cleared = true;
+    var isRecord = commitRecord(data);
+
+    $('win-score').textContent = data.score;
+    $('win-wave').textContent = data.wave;
+    $('win-kills').textContent = data.kills;
+    $('win-time').textContent = formatTime(data.time);
+    $('win-rank').textContent = data.rank;
+    $('win-reason').textContent = data.reason === 'upgrades'
+      ? '全部裝備滿級 — 火力全開'
+      : '第 ' + data.wave + ' 波完成 — 星域已清空';
+    $('win-best').textContent = '最佳 ' + records.best + ' 分' + (isRecord ? ' · 新紀錄' : '');
+    $('title-cleared').hidden = false;
+
+    els.layerWin.hidden = false;
   }
 
   /* ------------------------------------------------------------------ */
@@ -196,6 +229,11 @@
     }
   });
   $('btn-retry').addEventListener('click', startGame);
+  $('btn-win-retry').addEventListener('click', startGame);
+  $('btn-win-home').addEventListener('click', function () {
+    els.layerWin.hidden = true;
+    showTitle();
+  });
   $('btn-home').addEventListener('click', function () {
     els.layerOver.hidden = true;
     showTitle();
@@ -229,10 +267,11 @@
 
   $('btn-reset').addEventListener('click', function () {
     if (!window.confirm('重設本機最佳紀錄？')) return;
-    records = { best: 0, wave: 0 };
+    records = { best: 0, wave: 0, cleared: false };
     saveRecords();
     $('title-best').textContent = '0';
     $('title-wave').textContent = '0';
+    $('title-cleared').hidden = true;
     $('over-best').textContent = '0';
   });
 
@@ -261,14 +300,14 @@
       return;
     }
 
-    if (e.code === 'Space' && (Game.state === 'title' || Game.state === 'over')) {
+    if (e.code === 'Space' && (Game.state === 'title' || Game.state === 'over' || Game.state === 'victory')) {
       startGame();
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (Game.state === 'playing') Game.state = 'paused';
       else if (Game.state === 'paused') Game.state = 'playing';
     } else if (e.code === 'KeyF') {
       Game.debug = !Game.debug;
-    } else if (e.code === 'KeyR' && Game.state === 'over') {
+    } else if (e.code === 'KeyR' && (Game.state === 'over' || Game.state === 'victory')) {
       startGame();
     }
   });
@@ -367,6 +406,10 @@
     showGameOver(data);
   };
 
+  Game.callbacks.win = function (data) {
+    showVictory(data);
+  };
+
   Game.callbacks.wave = function (wave, isBoss) {
     if (isBoss) flashStatus('首領戰：第 ' + wave + ' 波', 'busy');
   };
@@ -389,6 +432,7 @@
   }
 
   showTitle();
+  $('goal-wave').textContent = Game.WIN_WAVE;
   requestAnimationFrame(frame);
 
   // 方便課堂在 console 觀察／測試
@@ -400,6 +444,19 @@
       Game.clearTimer = 0.01;
     },
     addCoins: function (n) { Game.coins += n || 100; },
+    victory: function () {
+      Game.wave = Game.WIN_WAVE;
+      Game.victory('wave');
+    },
+    maxUpgrades: function () {
+      if (!MB.Shop) return;
+      MB.Shop.CATALOG.forEach(function (def) {
+        if (def.id === 'repair') return;
+        Game.upgrades[def.id] = def.max;
+      });
+      Game.player.maxHp = 100 + Game.upgrades.shield * 30;
+      Game.player.hp = Game.player.maxHp;
+    },
     state: function () {
       return {
         state: Game.state,
@@ -410,6 +467,8 @@
         boss: !!Game.boss,
         hp: Game.player.hp,
         maxHp: Game.player.maxHp,
+        runTime: Math.round(Game.runTime),
+        rank: Game.rank(),
         buffs: JSON.parse(JSON.stringify(Game.buffs)),
         upgrades: JSON.parse(JSON.stringify(Game.upgrades)),
         ble: {

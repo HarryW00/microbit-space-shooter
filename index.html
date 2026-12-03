@@ -44,9 +44,9 @@
             <p class="lede">傾斜 micro:bit 駕駛戰機，<br>擊落外星編隊，用金幣升級裝備。</p>
             <button class="btn btn-primary btn-lg" id="btn-start">開始任務</button>
             <button class="btn btn-soft" id="btn-title-connect">連接 micro:bit</button>
-            <p class="record">最佳 <b id="title-best">0</b> 分 · 最高第 <b id="title-wave">0</b> 波</p>
+            <p class="record">最佳 <b id="title-best">0</b> 分 · 最高第 <b id="title-wave">0</b> 波<span class="clear-badge" id="title-cleared" hidden>CLEARED</span></p>
             <div class="title-keys"><kbd>WASD</kbd> 移動 <kbd>Space</kbd> 射擊 <kbd>P</kbd> 暫停</div>
-            <p class="title-note">沒有 micro:bit？用鍵盤或拖動畫面一樣玩得。</p>
+            <p class="title-note">目標：完成第 <span id="goal-wave">25</span> 波，或全部裝備滿級。<br>沒有 micro:bit？用鍵盤或拖動畫面一樣玩得。</p>
           </div>
 
           <!-- 結算畫面 -->
@@ -63,6 +63,25 @@
             <p class="record">最佳 <b id="over-best">0</b> 分</p>
             <button class="btn btn-primary btn-lg" id="btn-retry">再試一次</button>
             <button class="btn btn-ghost" id="btn-home">返回標題</button>
+          </div>
+
+          <!-- 打爆機 -->
+          <div class="layer layer-win" id="layer-win" hidden>
+            <p class="eyebrow">Mission Complete</p>
+            <h2 class="win-title">打爆機</h2>
+            <p class="win-sub" id="win-reason">第 25 波完成</p>
+            <div class="win-rank"><b id="win-rank">S</b><small>RANK</small></div>
+            <dl class="result-grid win-grid">
+              <div><dt>得分</dt><dd id="win-score">0</dd></div>
+              <div><dt>波次</dt><dd id="win-wave">25</dd></div>
+              <div><dt>擊落</dt><dd id="win-kills">0</dd></div>
+              <div><dt>用時</dt><dd id="win-time">0:00</dd></div>
+            </dl>
+            <div class="win-actions">
+              <button class="btn btn-primary" id="btn-win-retry">再玩一次</button>
+              <button class="btn btn-ghost" id="btn-win-home">返回標題</button>
+            </div>
+            <p class="record" id="win-best">最佳 0 分</p>
           </div>
         </div>
       </div>

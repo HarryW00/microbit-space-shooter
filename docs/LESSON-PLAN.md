@@ -59,6 +59,7 @@
 3. 在 `drawPlayer()` 畫出新僚機。
 4. 執行 `node tests/protocol.test.js`，確認沒有弄壞解析器。
 5. 用 `MB.debug.addCoins(300)` 快速測試購買流程。
+6. 用 `MB.debug.maxUpgrades()` + 清一波，測試「全裝備滿級」破關；再改 `WIN_WAVE` 測試第 25 波結局。
 
 **評分參考**
 

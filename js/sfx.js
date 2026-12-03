@@ -112,6 +112,14 @@
         self.tone(f, f * 1.01, 0.1, 'square', 0.04, i * 0.075);
       });
     },
+    victory: function () {
+      var self = this;
+      [523, 659, 784, 1046, 1318].forEach(function (f, i) {
+        self.tone(f, f * 1.01, 0.16, 'square', 0.05, i * 0.13);
+      });
+      this.tone(131, 262, 0.7, 'triangle', 0.06, 0.1);
+      this.noise(0.35, 0.08);
+    },
     powerUp: function () {
       this.tone(660, 990, 0.1, 'triangle', 0.06);
       this.tone(990, 1320, 0.12, 'triangle', 0.05, 0.08);

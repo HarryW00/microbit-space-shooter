@@ -14,6 +14,7 @@
   var W = 360, H = 640;
   var STEP = 1 / 60;
   var HUD_H = 46;
+  var WIN_WAVE = 25;
 
   var PLAYER_MIN_X = 58, PLAYER_MAX_X = 302;
   var PLAYER_MIN_Y = 300, PLAYER_MAX_Y = 560;
@@ -34,11 +35,13 @@
   var Game = {
     W: W,
     H: H,
+    WIN_WAVE: WIN_WAVE,
     state: 'title',
     wave: 1,
     score: 0,
     coins: 0,
     kills: 0,
+    runTime: 0,
     combo: 1,
     comboTimer: 0,
     upgrades: { weapon: 1, shield: 0, armor: 0, magnet: 0, fortune: 0 },
@@ -84,7 +87,7 @@
     keys: {},
     pointer: { active: false, x: 180, y: 520 },
 
-    callbacks: { shop: null, over: null, wave: null },
+    callbacks: { shop: null, over: null, wave: null, win: null },
 
     /* ------------------------------------------------------------------ */
     /* 初始化                                                              */
@@ -212,6 +215,7 @@
       this.score = 0;
       this.coins = 0;
       this.kills = 0;
+      this.runTime = 0;
       this.combo = 1;
       this.comboTimer = 0;
       this.upgrades = { weapon: 1, shield: 0, armor: 0, magnet: 0, fortune: 0 };
@@ -435,6 +439,7 @@
 
       if (this.state !== 'playing') return;
 
+      this.runTime += dt;
       var p = this.player;
       p.cool = Math.max(0, p.cool - dt);
       p.inv = Math.max(0, p.inv - dt);
@@ -799,13 +804,74 @@
     },
 
     waveComplete: function () {
-      this.state = 'shop';
       this.shopBonus = 8 + this.wave * 4;
       this.coins += this.shopBonus;
       this.score += this.wave * 100;
       this.clearTimer = null;
+
+      // 破關：完成第 25 波，或任何一波結束時全部升級滿級
+      if (this.wave >= WIN_WAVE) {
+        this.victory('wave');
+        return;
+      }
+      if (this.allUpgradesMaxed()) {
+        this.victory('upgrades');
+        return;
+      }
+
+      this.state = 'shop';
       if (MB.Sfx) MB.Sfx.levelUp();
       if (this.callbacks.shop) this.callbacks.shop(this.wave, this.shopBonus);
+    },
+
+    allUpgradesMaxed: function () {
+      var cat = (MB.Shop && MB.Shop.CATALOG) || [];
+      if (!cat.length) return false;
+      for (var i = 0; i < cat.length; i++) {
+        var def = cat[i];
+        if (def.id === 'repair') continue;   // 消耗品不計
+        if (this.upgradeLevel(def.id) < def.max) return false;
+      }
+      return true;
+    },
+
+    rank: function () {
+      var ratio = this.player.hp / this.player.maxHp;
+      if (ratio >= 0.8) return 'S';
+      if (ratio >= 0.55) return 'A';
+      if (ratio >= 0.3) return 'B';
+      return 'C';
+    },
+
+    victory: function (reason) {
+      if (this.state === 'victory') return;
+      this.state = 'victory';
+      this.shake = 6;
+      // 清空戰場，結算畫面後面不要殘留敵機或金幣
+      this.enemies = [];
+      this.ebullets = [];
+      this.bullets = [];
+      this.coinItems = [];
+      this.powerups = [];
+      this.boss = null;
+      for (var i = 0; i < 7; i++) {
+        this.explode(rand(40, W - 40), rand(80, 340),
+          ['#ffc83d', '#fff3a8', '#3fd0ff', '#ffffff'], 16);
+      }
+      if (MB.Sfx) MB.Sfx.victory();
+      if (this.callbacks.win) {
+        this.callbacks.win({
+          reason: reason,
+          score: Math.round(this.score),
+          wave: this.wave,
+          coins: this.coins,
+          kills: this.kills,
+          time: this.runTime,
+          hp: this.player.hp,
+          maxHp: this.player.maxHp,
+          rank: this.rank()
+        });
+      }
     },
 
     /** 商店購買（成本表在 shop.js） */
@@ -1064,6 +1130,9 @@
       ctx.fillStyle = '#f3ecff';
       ctx.font = 'bold 20px ' + FONT_MONO;
       ctx.fillText(String(this.wave).padStart(2, '0'), 11, 35);
+      ctx.fillStyle = '#5d4f73';
+      ctx.font = '9px ' + FONT_MONO;
+      ctx.fillText('/' + WIN_WAVE, 39, 35);
 
       // HP
       var hpX = 56, hpY = 13, hpW = 138, hpH = 11;
