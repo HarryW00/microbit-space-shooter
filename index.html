@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08040f">
+<meta name="description" content="用 micro:bit 藍牙體感駕駛的像素射擊遊戲 — Web Bluetooth 教學示範">
+<title>Space Micro:Shooter — micro:bit 體感射擊</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230b0616'/><path d='M8 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2z' fill='%233fd0ff'/></svg>">
+</head>
+<body>
+<div class="app">
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z" fill="currentColor"/></svg>
+      </span>
+      <div class="brand-text">
+        <h1>SPACE MICRO<span>:SHOOTER</span></h1>
+        <p>micro:bit 體感射擊實驗室</p>
+      </div>
+    </div>
+    <div class="link-state" id="link-state" data-state="off">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="link-text">未連線</span>
+    </div>
+  </header>
+
+  <main class="rig">
+
+    <!-- ============ 遊戲機台 ============ -->
+    <section class="cabinet" aria-label="遊戲畫面">
+      <div class="bezel">
+        <div class="screen" id="screen">
+          <canvas id="game" width="360" height="640" tabindex="0" aria-label="射擊遊戲畫布"></canvas>
+          <div class="crt" aria-hidden="true"></div>
+
+          <!-- 標題畫面 -->
+          <div class="layer layer-title" id="layer-title">
+            <p class="eyebrow">micro:bit × Web Bluetooth</p>
+            <h2 class="game-title">SPACE<br>MICRO<span>:SHOOTER</span></h2>
+            <p class="lede">傾斜 micro:bit 駕駛戰機，<br>擊落外星編隊，用金幣升級裝備。</p>
+            <button class="btn btn-primary btn-lg" id="btn-start">開始任務</button>
+            <p class="record">最佳 <b id="title-best">0</b> 分 · 最高第 <b id="title-wave">0</b> 波</p>
+            <div class="title-keys"><kbd>WASD</kbd> 移動 <kbd>Space</kbd> 射擊 <kbd>P</kbd> 暫停</div>
+            <p class="title-note">沒有 micro:bit？用鍵盤或拖動畫面一樣玩得。</p>
+          </div>
+
+          <!-- 結算畫面 -->
+          <div class="layer layer-over" id="layer-over" hidden>
+            <p class="eyebrow">Mission Report</p>
+            <h2 class="over-title">任務結束</h2>
+            <dl class="result-grid">
+              <div><dt>得分</dt><dd id="over-score">0</dd></div>
+              <div><dt>波次</dt><dd id="over-wave">1</dd></div>
+              <div><dt>金幣</dt><dd id="over-coins">0</dd></div>
+              <div><dt>擊落</dt><dd id="over-kills">0</dd></div>
+            </dl>
+            <p class="record" id="over-new" hidden>新紀錄</p>
+            <p class="record">最佳 <b id="over-best">0</b> 分</p>
+            <button class="btn btn-primary btn-lg" id="btn-retry">再試一次</button>
+            <button class="btn btn-ghost" id="btn-home">返回標題</button>
+          </div>
+        </div>
+      </div>
+      <div class="cabinet-bar">
+        <span class="bar-item"><i class="led cyan"></i> 固定步進 60 Hz</span>
+        <span class="bar-item"><i class="led gold"></i> 藍牙 25 Hz 輸入</span>
+        <span class="bar-item bar-right" id="fps-readout">— FPS</span>
+      </div>
+    </section>
+
+    <!-- ============ 控制台 ============ -->
+    <aside class="console" aria-label="micro:bit 控制台">
+
+      <section class="card card-connect">
+        <div class="card-head">
+          <h2>連線</h2>
+          <span class="tag">BLE UART</span>
+        </div>
+        <button class="btn btn-primary btn-block" id="btn-connect">
+          <span class="btn-glyph" aria-hidden="true">⌁</span> 連接 micro:bit
+        </button>
+        <p class="status" id="status" data-tone="idle">等待連線 — 也可用鍵盤直接玩</p>
+        <p class="fineprint">需要 Chrome / Edge。Web Bluetooth 只在 HTTPS 或 localhost 生效，GitHub Pages 已符合。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>即時訊號</h2>
+          <span class="tag tag-live" id="live-tag">OFFLINE</span>
+        </div>
+
+        <div class="axis">
+          <div class="axis-label"><span>X 軸</span><b id="ax-val">0</b></div>
+          <div class="axis-track"><span class="axis-zero"></span><i id="ax-bar"></i></div>
+        </div>
+        <div class="axis">
+          <div class="axis-label"><span>Y 軸</span><b id="ay-val">0</b></div>
+          <div class="axis-track"><span class="axis-zero"></span><i id="ay-bar"></i></div>
+        </div>
+
+        <dl class="stats">
+          <div><dt>封包頻率</dt><dd><span id="rate-val">0</span> Hz</dd></div>
+          <div><dt>封包間隔</dt><dd><span id="gap-val">—</span> ms</dd></div>
+          <div><dt>捨棄舊樣本</dt><dd><span id="drop-val">0</span></dd></div>
+          <div><dt>渲染幀率</dt><dd><span id="fps-val">0</span> FPS</dd></div>
+        </dl>
+
+        <div class="raw">
+          <span>最新封包</span>
+          <code id="raw-val">—</code>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>調校</h2></div>
+
+        <label class="field" for="sens">
+          <span class="field-label">傾斜靈敏度 <b id="sens-val">1.0×</b></span>
+          <input type="range" id="sens" min="0.4" max="2.4" step="0.1" value="1.0">
+        </label>
+
+        <label class="check">
+          <input type="checkbox" id="yaxis" checked>
+          <span>啟用 Y 軸前後移動</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="invert">
+          <span>反轉 X 軸方向</span>
+        </label>
+
+        <div class="btn-row">
+          <button class="btn btn-soft" id="btn-calibrate">校正目前姿勢</button>
+          <button class="btn btn-soft" id="btn-sound" aria-pressed="true">音效：開</button>
+        </div>
+        <p class="fineprint">校正後，目前傾角會成為「置中」。micro:bit 按 B 亦可校正。</p>
+      </section>
+
+      <section class="card card-proto">
+        <div class="card-head"><h2>通訊協定</h2><span class="tag">v2 · 短封包</span></div>
+        <table class="proto">
+          <thead><tr><th>方向</th><th>封包</th><th>意思</th></tr></thead>
+          <tbody>
+            <tr><td>板 → 網頁</td><td><code>3,-4\n</code></td><td>傾斜 −10…10</td></tr>
+            <tr><td>板 → 網頁</td><td><code>s\n</code></td><td>按 A 射擊</td></tr>
+            <tr><td>板 → 網頁</td><td><code>c\n</code></td><td>按 B 校正</td></tr>
+          </tbody>
+        </table>
+        <p class="fineprint">舊版 <code>x,y</code>（±1023）仍可解析。網頁只保留每批封包中最新的一個座標。</p>
+      </section>
+
+      <section class="card card-tips">
+        <div class="card-head"><h2>課堂提示</h2></div>
+        <ul class="tips">
+          <li><b>沒有硬件？</b> 拖動畫面移動戰機，按住自動開火。</li>
+          <li><b>想看得更清楚？</b> 按 <kbd>F</kbd> 切換除錯資訊。</li>
+          <li><b>紀錄清零：</b><button class="linkbtn" id="btn-reset">重設本機紀錄</button></li>
+        </ul>
+      </section>
+
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <span>UNITERRA · micro:bit 教學示範</span>
+    <span>無 CDN · 無 build step · <a href="https://github.com/HarryW00/microbit-space-shooter">原始碼</a></span>
+  </footer>
+</div>
+
+<!-- ============ 補給站 ============ -->
+<div class="modal" id="shop-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+    <header class="shop-head">
+      <div>
+        <p class="eyebrow">Supply Station</p>
+        <h2 id="shop-title">第 <span id="shop-wave">1</span> 波完成</h2>
+        <p class="shop-sub" id="shop-sub">用金幣升級裝備，準備下一波攻勢。</p>
+      </div>
+      <div class="wallet"><span class="coin" aria-hidden="true"></span><b id="shop-coins">0</b><small>金幣</small></div>
+    </header>
+    <div class="shop-grid" id="shop-grid"></div>
+    <footer class="shop-foot">
+      <p id="shop-hint">升級只套用到今次任務；任務結束後會重置。</p>
+      <button class="btn btn-primary" id="btn-continue">繼續下一波 →</button>
+    </footer>
+  </div>
+</div>
+
+<script src="js/protocol.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/ble.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "space-micro-shooter",
+  "description": "micro:bit tilt controller for Space Micro:Shooter",
+  "dependencies": {
+    "core": "*"
+  },
+  "files": [
+    "main.ts"
+  ],
+  "target": "microbit",
+  "version": "1.0.0",
+  "public": false
+}
