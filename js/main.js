@@ -292,7 +292,8 @@
         if (e.target && e.target.tagName === 'BUTTON') return;
         e.preventDefault();
         Shop.close();
-        Game.nextWave();
+        if (Game.allUpgradesMaxed()) Game.victory('upgrades');
+        else Game.nextWave();
       } else if (/^Digit[1-6]$/.test(e.code)) {
         e.preventDefault();
         Shop.buyByIndex(parseInt(e.code.slice(5), 10) - 1);

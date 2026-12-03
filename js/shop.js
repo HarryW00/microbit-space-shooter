@@ -120,7 +120,8 @@
       var self = this;
       document.getElementById('btn-continue').addEventListener('click', function () {
         self.close();
-        if (self.onContinue) self.onContinue();
+        if (self.game.allUpgradesMaxed()) self.game.victory('upgrades');
+        else if (self.onContinue) self.onContinue();
       });
     },
 
@@ -128,9 +129,11 @@
       this.waveEl.textContent = wave;
       this.subEl.textContent = '清波獎勵 +' + bonus + ' 金幣 · 下一波：' +
         ((wave + 1) % 5 === 0 ? '首領戰' : '敵人增援');
-      this.hintEl.textContent = (wave + 1) % 5 === 0
-        ? '提示：保留金幣買裝甲，首領彈幕很難閃。'
-        : '升級只套用到今次任務；任務結束後會重置。';
+      this.hintEl.textContent = this.game.allUpgradesMaxed()
+        ? '全部裝備滿級 — 按「完成任務」打爆機。'
+        : ((wave + 1) % 5 === 0
+          ? '提示：保留金幣買裝甲，首領彈幕很難閃。'
+          : '升級只套用到今次任務；任務結束後會重置。');
       this.modal.hidden = false;
       this.render();
       // 預設聚焦「繼續」，Enter 直接下一波；數字鍵 1–6 快速購買
@@ -225,6 +228,14 @@
 
         self.grid.appendChild(card);
       });
+
+      // 全部滿級時，繼續鍵變成「完成任務」
+      var cont = document.getElementById('btn-continue');
+      if (cont) {
+        var maxed = game.allUpgradesMaxed();
+        cont.textContent = maxed ? '完成任務 →' : '繼續下一波 →';
+        if (maxed) this.hintEl.textContent = '全部裝備滿級 — 按「完成任務」打爆機。';
+      }
     },
 
     buy: function (id, card) {
